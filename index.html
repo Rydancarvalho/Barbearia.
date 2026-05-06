@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barbearia</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #0b0f1a;
+  color: white;
+}
+
+.container { padding: 20px; }
+.hidden { display: none; }
+
+h1 { color: #d4a937; }
+
+/* BARBEIROS */
+.barber {
+  background: #1f2937;
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* BOTÕES */
+button {
+  background: #d4a937;
+  border: none;
+  padding: 14px;
+  border-radius: 12px;
+  width: 100%;
+  font-weight: bold;
+  margin-top: 5px;
+}
+
+/* HORÁRIOS */
+.times {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.time {
+  background: #1f2937;
+  padding: 18px;
+  border-radius: 15px;
+  text-align: center;
+  font-size: 16px;
+}
+
+.time.selected {
+  background: #d4a937;
+  color: black;
+}
+
+/* ADMIN */
+.card {
+  background: #1f2937;
+  padding: 10px;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+
+.cancel {
+  color: red;
+  float: right;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- TELA 1 -->
+<div id="tela1" class="container">
+  <h1 id="nomeBarbearia">Barbearia</h1>
+
+  <input placeholder="URL da logo" id="logoInput">
+  <button onclick="setLogo()">Salvar Logo</button>
+  <img id="logo" width="100" style="margin-top:10px;">
+
+  <h2>Barbeiros</h2>
+  <div id="listaBarbeiros"></div>
+
+  <button onclick="abrirAdmin()">Admin</button>
+</div>
+
+<!-- TELA 2 -->
+<div id="tela2" class="container hidden">
+  <h2 id="barbeiroSelecionado"></h2>
+
+  <div class="times" id="times"></div>
+
+  <button onclick="confirmar()">Confirmar</button>
+  <button onclick="voltar()">Voltar</button>
+</div>
+
+<!-- TELA ADMIN -->
+<div id="admin" class="container hidden">
+  <h1>Painel Admin</h1>
+
+  <input id="novoBarbeiro" placeholder="Nome barbeiro">
+  <button onclick="addBarbeiro()">Adicionar</button>
+
+  <h3>Barbeiros</h3>
+  <div id="adminBarbeiros"></div>
+
+  <h3>Agendamentos</h3>
+  <div id="adminAgendamentos"></div>
+
+  <button onclick="voltar()">Voltar</button>
+</div>
+
+<script>
+let barbeiros = ["Guilherme"];
+let agendamentos = [];
+let selecionado = "";
+let horarioSelecionado = "";
+
+const horarios = [
+"08:00","08:30","09:00","09:30","10:00","10:30",
+"11:00","11:30","12:00","12:30","13:00","13:30",
+"14:00","14:30","15:00","15:30","16:00","16:30"
+];
+
+// TELA 1
+function renderBarbeiros(){
+  const div = document.getElementById("listaBarbeiros");
+  div.innerHTML = "";
+
+  barbeiros.forEach(b=>{
+    div.innerHTML += `
+      <div class="barber">
+        <strong>${b}</strong>
+        <button onclick="selecionar('${b}')">AGENDAR</button>
+      </div>
+    `;
+  });
+}
+
+// TELA 2
+function selecionar(b){
+  selecionado = b;
+  document.getElementById("barbeiroSelecionado").innerText = b;
+  trocarTela("tela2");
+  renderHorarios();
+}
+
+const timesDiv = document.getElementById("times");
+
+function renderHorarios() {
+  timesDiv.innerHTML = "";
+
+  horarios.forEach(h => {
+    const ocupado = agendamentos.find(a =>
+      a.barbeiro === selecionado && a.hora === h
+    );
+
+    const t = document.createElement("div");
+    t.className = "time";
+    t.innerText = h;
+
+    if (ocupado) {
+      t.style.background = "#7f1d1d";
+      t.style.color = "#fff";
+      t.style.opacity = "0.6";
+    } else {
+      t.onclick = () => {
+        document.querySelectorAll(".time").forEach(el => el.classList.remove("selected"));
+        t.classList.add("selected");
+        horarioSelecionado = h;
+      };
+    }
+
+    timesDiv.appendChild(t);
+  });
+}
+
+function confirmar(){
+  if(!horarioSelecionado){
+    alert("Escolha um horário");
+    return;
+  }
+
+  agendamentos.push({
+    barbeiro: selecionado,
+    hora: horarioSelecionado
+  });
+
+  alert("Agendado!");
+  voltar();
+  renderAdmin();
+}
+
+// ADMIN
+function abrirAdmin(){
+  const senha = prompt("Senha:");
+  if(senha === "1604"){
+    trocarTela("admin");
+    renderAdmin();
+  } else {
+    alert("Senha errada");
+  }
+}
+
+function renderAdmin(){
+  const bDiv = document.getElementById("adminBarbeiros");
+  bDiv.innerHTML = "";
+
+  barbeiros.forEach((b,i)=>{
+    bDiv.innerHTML += `
+      <div class="card">
+        ${b}
+        <span class="cancel" onclick="removerBarbeiro(${i})">X</span>
+      </div>
+    `;
+  });
+
+  const aDiv = document.getElementById("adminAgendamentos");
+  aDiv.innerHTML = "";
+
+  agendamentos.forEach((a,i)=>{
+    aDiv.innerHTML += `
+      <div class="card">
+        ${a.barbeiro} - ${a.hora}
+        <span class="cancel" onclick="cancelar(${i})">Cancelar</span>
+      </div>
+    `;
+  });
+}
+
+function addBarbeiro(){
+  const nome = document.getElementById("novoBarbeiro").value;
+  if(!nome) return;
+  barbeiros.push(nome);
+  document.getElementById("novoBarbeiro").value="";
+  renderBarbeiros();
+  renderAdmin();
+}
+
+function removerBarbeiro(i){
+  barbeiros.splice(i,1);
+  renderBarbeiros();
+  renderAdmin();
+}
+
+function cancelar(i){
+  agendamentos.splice(i,1);
+  renderAdmin();
+}
+
+// LOGO
+function setLogo(){
+  const url = document.getElementById("logoInput").value;
+  document.getElementById("logo").src = url;
+}
+
+// TROCA DE TELA
+function trocarTela(tela){
+  document.getElementById("tela1").classList.add("hidden");
+  document.getElementById("tela2").classList.add("hidden");
+  document.getElementById("admin").classList.add("hidden");
+
+  document.getElementById(tela).classList.remove("hidden");
+}
+
+function voltar(){
+  trocarTela("tela1");
+}
+
+// INIT
+renderBarbeiros();
+</script>
+
+</body>
+</html>
